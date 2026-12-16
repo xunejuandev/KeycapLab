@@ -97,6 +97,13 @@ function paintGroup(event: Event) {
                 class="h-9 w-14 cursor-pointer"
                 @input="paintGroup"
             />
+            <button
+                type="button"
+                class="rounded border px-3 py-1 text-sm"
+                @click="selections = {}"
+            >
+                Reset
+            </button>
         </div>
 
         <ProductCanvas
