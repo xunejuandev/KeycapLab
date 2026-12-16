@@ -12,11 +12,16 @@ const groupColors: Record<string, string> = {
     accent: '#fdba74',
 };
 
+const groups = Object.keys(groupColors);
+
 // Warna pilihan pengguna, per id tombol. Contoh: { 'r0-k0': '#ef4444' }
 const selections = ref<Record<string, string>>({});
 
 // Id tombol yang sedang dipilih, atau null jika belum ada.
 const selectedId = ref<string | null>(null);
+
+// Nama grup yang akan diwarnai sekaligus.
+const selectedGroup = ref('alpha');
 
 const colors = computed(() =>
     Object.fromEntries(
@@ -40,6 +45,16 @@ function paintSelected(event: Event) {
 
     selections.value[selectedId.value] = color;
 }
+
+function paintGroup(event: Event) {
+    const color = (event.target as HTMLInputElement).value;
+
+    props.parts
+        .filter((part) => part.group === selectedGroup.value)
+        .forEach((part) => {
+            selections.value[part.id] = color;
+        });
+}
 </script>
 
 <template>
@@ -61,6 +76,26 @@ function paintSelected(event: Event) {
                 :value="selectedPart ? colors[selectedPart.id] : '#000000'"
                 class="h-9 w-14 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                 @input="paintSelected"
+            />
+        </div>
+
+        <div class="flex items-center gap-3">
+            <label for="group" class="text-sm">Warna grup</label>
+            <select
+                id="group"
+                v-model="selectedGroup"
+                class="rounded border bg-transparent px-2 py-1 text-sm"
+            >
+                <option v-for="group in groups" :key="group" :value="group">
+                    {{ group }}
+                </option>
+            </select>
+            <input
+                type="color"
+                aria-label="Warna grup"
+                :value="groupColors[selectedGroup]"
+                class="h-9 w-14 cursor-pointer"
+                @input="paintGroup"
             />
         </div>
 
