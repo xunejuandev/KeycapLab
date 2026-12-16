@@ -14,7 +14,7 @@ class EditorTest extends TestCase
         $response->assertOk();
 
         $response->assertInertia(fn (Assert $page) => $page
-            ->component('Keyboard60')
+            ->component('Editor')
             ->has('parts', 61)
             ->has('parts.0', fn (Assert $part) => $part
                 ->where('id', 'r0-k0')

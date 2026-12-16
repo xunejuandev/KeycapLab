@@ -1,11 +1,11 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::inertia('/', 'Welcome')->name('home');
-Route::get('/editor', fn () => Inertia::render('Keyboard60', [
+Route::get('/editor', fn () => Inertia::render('Editor', [
     'parts' => File::json(database_path('data/keyboard-60.json'), JSON_THROW_ON_ERROR),
 ]))->name('editor');
 
