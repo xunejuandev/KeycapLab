@@ -15,11 +15,17 @@ const emit = defineEmits<{
 const UNIT = 60;
 const GAP = 4;
 
+// Part boleh berada di koordinat negatif, misalnya case yang lebih lebar
+// dari tombol, jadi batas kiri dan atas juga dihitung dari data.
 const viewBox = computed(() => {
-    const width = Math.max(...props.parts.map((part) => part.x + part.w));
-    const height = Math.max(...props.parts.map((part) => part.y + part.h));
+    const left = Math.min(...props.parts.map((part) => part.x));
+    const top = Math.min(...props.parts.map((part) => part.y));
+    const right = Math.max(...props.parts.map((part) => part.x + part.w));
+    const bottom = Math.max(...props.parts.map((part) => part.y + part.h));
 
-    return `0 0 ${width * UNIT} ${height * UNIT}`;
+    return [left, top, right - left, bottom - top]
+        .map((value) => value * UNIT)
+        .join(' ');
 });
 </script>
 
@@ -30,7 +36,7 @@ const viewBox = computed(() => {
             :key="part.id"
             role="button"
             tabindex="0"
-            :aria-label="part.label"
+            :aria-label="part.label || part.id"
             :aria-pressed="part.id === selectedId"
             class="cursor-pointer"
             @click="emit('select', part.id)"
@@ -48,6 +54,7 @@ const viewBox = computed(() => {
                 rx="6"
             />
             <text
+                v-if="part.label"
                 :x="(part.x + part.w / 2) * UNIT"
                 :y="(part.y + part.h / 2) * UNIT"
                 text-anchor="middle"

@@ -4,15 +4,15 @@ import { computed, ref } from 'vue';
 import ProductCanvas from '@/components/ProductCanvas.vue';
 import type { Part } from '@/types';
 
-const props = defineProps<{ parts: Part[] }>();
+const props = defineProps<{
+    parts: Part[];
+    // Grup beserta warna bawaannya, berurutan, dari products.options.
+    groups: { name: string; color: string }[];
+}>();
 
-const groupColors: Record<string, string> = {
-    alpha: '#f8fafc',
-    modifier: '#cbd5e1',
-    accent: '#fdba74',
-};
-
-const groups = Object.keys(groupColors);
+const groupColors = Object.fromEntries(
+    props.groups.map((group) => [group.name, group.color]),
+);
 
 // Warna pilihan pengguna, per id tombol. Contoh: { 'r0-k0': '#ef4444' }
 const selections = ref<Record<string, string>>({});
@@ -21,7 +21,7 @@ const selections = ref<Record<string, string>>({});
 const selectedId = ref<string | null>(null);
 
 // Nama grup yang akan diwarnai sekaligus.
-const selectedGroup = ref('alpha');
+const selectedGroup = ref(props.groups[0].name);
 
 const colors = computed(() =>
     Object.fromEntries(
@@ -65,7 +65,7 @@ function paintGroup(event: Event) {
             <label for="key-color" class="text-sm">
                 {{
                     selectedPart
-                        ? `Warna tombol ${selectedPart.label}`
+                        ? `Warna ${selectedPart.label || selectedPart.id}`
                         : 'Klik satu tombol untuk memilih'
                 }}
             </label>
@@ -86,8 +86,12 @@ function paintGroup(event: Event) {
                 v-model="selectedGroup"
                 class="rounded border bg-transparent px-2 py-1 text-sm"
             >
-                <option v-for="group in groups" :key="group" :value="group">
-                    {{ group }}
+                <option
+                    v-for="group in groups"
+                    :key="group.name"
+                    :value="group.name"
+                >
+                    {{ group.name }}
                 </option>
             </select>
             <input

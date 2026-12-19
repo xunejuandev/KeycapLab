@@ -1,13 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\File;
+use App\Models\Product;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::inertia('/', 'Welcome')->name('home');
-Route::get('/editor', fn () => Inertia::render('Editor', [
-    'parts' => File::json(database_path('data/keyboard-60.json'), JSON_THROW_ON_ERROR),
-]))->name('editor');
+Route::get('/editor', function () {
+    $product = Product::where('slug', 'keyboard-60')->firstOrFail();
+
+    return Inertia::render('Editor', [
+        'parts' => $product->parts,
+        'groups' => $product->options['groups'],
+    ]);
+})->name('editor');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
