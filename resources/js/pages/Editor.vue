@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ProductCanvas from '@/components/ProductCanvas.vue';
-import type { Part } from '@/types';
+import { defaultColors } from '@/lib/colors';
+import { index } from '@/routes/editor';
+import type { Product } from '@/types';
 
-const props = defineProps<{
-    parts: Part[];
-    // Grup beserta warna bawaannya, berurutan, dari products.options.
-    groups: { name: string; color: string }[];
-}>();
-
-const groupColors = Object.fromEntries(
-    props.groups.map((group) => [group.name, group.color]),
-);
+const props = defineProps<{ product: Product }>();
 
 // Warna pilihan pengguna, per id tombol. Contoh: { 'r0-k0': '#ef4444' }
 const selections = ref<Record<string, string>>({});
@@ -21,19 +15,23 @@ const selections = ref<Record<string, string>>({});
 const selectedId = ref<string | null>(null);
 
 // Nama grup yang akan diwarnai sekaligus.
-const selectedGroup = ref(props.groups[0].name);
+const selectedGroup = ref(props.product.options.groups[0].name);
 
-const colors = computed(() =>
-    Object.fromEntries(
-        props.parts.map((part) => [
-            part.id,
-            selections.value[part.id] ?? groupColors[part.group],
-        ]),
-    ),
-);
+// Warna bawaan, lalu ditimpa warna pilihan pengguna.
+const colors = computed(() => ({
+    ...defaultColors(props.product),
+    ...selections.value,
+}));
 
 const selectedPart = computed(() =>
-    props.parts.find((part) => part.id === selectedId.value),
+    props.product.parts.find((part) => part.id === selectedId.value),
+);
+
+const selectedGroupColor = computed(
+    () =>
+        props.product.options.groups.find(
+            (group) => group.name === selectedGroup.value,
+        )?.color,
 );
 
 function paintSelected(event: Event) {
@@ -49,7 +47,7 @@ function paintSelected(event: Event) {
 function paintGroup(event: Event) {
     const color = (event.target as HTMLInputElement).value;
 
-    props.parts
+    props.product.parts
         .filter((part) => part.group === selectedGroup.value)
         .forEach((part) => {
             selections.value[part.id] = color;
@@ -58,9 +56,14 @@ function paintGroup(event: Event) {
 </script>
 
 <template>
-    <Head title="Editor" />
+    <Head :title="product.name" />
 
     <main class="mx-auto max-w-5xl space-y-4 p-6">
+        <div class="flex items-baseline justify-between gap-3">
+            <h1 class="text-2xl font-semibold">{{ product.name }}</h1>
+            <Link :href="index()" class="text-sm underline">Ganti layout</Link>
+        </div>
+
         <div class="flex items-center gap-3">
             <label for="key-color" class="text-sm">
                 {{
@@ -87,7 +90,7 @@ function paintGroup(event: Event) {
                 class="rounded border bg-transparent px-2 py-1 text-sm"
             >
                 <option
-                    v-for="group in groups"
+                    v-for="group in product.options.groups"
                     :key="group.name"
                     :value="group.name"
                 >
@@ -97,7 +100,7 @@ function paintGroup(event: Event) {
             <input
                 type="color"
                 aria-label="Warna grup"
-                :value="groupColors[selectedGroup]"
+                :value="selectedGroupColor"
                 class="h-9 w-14 cursor-pointer"
                 @input="paintGroup"
             />
@@ -111,7 +114,7 @@ function paintGroup(event: Event) {
         </div>
 
         <ProductCanvas
-            :parts="parts"
+            :parts="product.parts"
             :colors="colors"
             :selected-id="selectedId"
             @select="selectedId = $event"

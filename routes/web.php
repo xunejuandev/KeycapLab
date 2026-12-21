@@ -1,18 +1,12 @@
 <?php
 
-use App\Models\Product;
+use App\Http\Controllers\EditorController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
 Route::inertia('/', 'Welcome')->name('home');
-Route::get('/editor', function () {
-    $product = Product::where('slug', 'keyboard-60')->firstOrFail();
 
-    return Inertia::render('Editor', [
-        'parts' => $product->parts,
-        'groups' => $product->options['groups'],
-    ]);
-})->name('editor');
+Route::get('/editor', [EditorController::class, 'index'])->name('editor.index');
+Route::get('/editor/{product:slug}', [EditorController::class, 'show'])->name('editor.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');

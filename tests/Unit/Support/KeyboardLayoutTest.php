@@ -49,6 +49,25 @@ class KeyboardLayoutTest extends TestCase
         $this->assertSame(['case', 'accent', 'alpha', 'modifier'], array_column($parts, 'group'));
     }
 
+    public function test_leaves_gaps_between_keys_and_rows_without_creating_parts(): void
+    {
+        $parts = KeyboardLayout::fromRows([
+            ['A', [null, 0.5], 'B'],
+            0.5,
+            [[null, 1], ['C', 1.5]],
+        ]);
+
+        $this->assertSame(
+            [
+                ['case', -0.5, -0.5, 3.5, 3.5],
+                ['r0-k0', 0, 0, 1, 1],
+                ['r0-k1', 1.5, 0, 1, 1],
+                ['r1-k0', 1, 1.5, 1.5, 1],
+            ],
+            array_map(fn (array $part): array => [$part['id'], $part['x'], $part['y'], $part['w'], $part['h']], $parts),
+        );
+    }
+
     public function test_rejects_rows_with_different_widths(): void
     {
         $this->expectException(InvalidArgumentException::class);

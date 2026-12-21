@@ -5,7 +5,9 @@ import type { Part } from '@/types';
 const props = defineProps<{
     parts: Part[];
     colors: Record<string, string>;
-    selectedId: string | null;
+    selectedId?: string | null;
+    // Hanya menampilkan gambar, tanpa part yang bisa diklik.
+    readonly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -27,6 +29,20 @@ const viewBox = computed(() => {
         .map((value) => value * UNIT)
         .join(' ');
 });
+
+function buttonAttributes(part: Part) {
+    if (props.readonly) {
+        return {};
+    }
+
+    return {
+        role: 'button',
+        tabindex: 0,
+        'aria-label': part.label || part.id,
+        'aria-pressed': part.id === props.selectedId,
+        class: 'cursor-pointer',
+    };
+}
 </script>
 
 <template>
@@ -34,11 +50,7 @@ const viewBox = computed(() => {
         <g
             v-for="part in parts"
             :key="part.id"
-            role="button"
-            tabindex="0"
-            :aria-label="part.label || part.id"
-            :aria-pressed="part.id === selectedId"
-            class="cursor-pointer"
+            v-bind="buttonAttributes(part)"
             @click="emit('select', part.id)"
             @keydown.enter="emit('select', part.id)"
             @keydown.space.prevent="emit('select', part.id)"

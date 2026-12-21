@@ -2,27 +2,48 @@
 
 namespace Tests\Feature;
 
+use App\Models\Product;
 use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class EditorTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_guests_can_choose_from_every_layout(): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $response = $this->get(route('editor.index'));
+
+        $response->assertOk();
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Layouts')
+            ->where('products.0.slug', 'keyboard-60')
+            ->where('products.1.slug', 'keyboard-65')
+            ->where('products.2.slug', 'keyboard-75')
+            ->where('products.3.slug', 'keyboard-tkl')
+            ->has('products', 4)
+        );
+    }
+
     public function test_guests_can_open_the_editor_with_a_case_and_all_61_keys(): void
     {
         $this->seed(ProductSeeder::class);
 
-        $response = $this->get(route('editor'));
+        $response = $this->get(route('editor.show', 'keyboard-60'));
 
         $response->assertOk();
 
         $response->assertInertia(fn (Assert $page) => $page
             ->component('Editor')
-            ->has('parts', 62)
-            ->has('parts.0', fn (Assert $part) => $part
+            ->where('product.name', 'Keyboard 60%')
+            ->has('product.parts', 62)
+            ->has('product.parts.0', fn (Assert $part) => $part
                 ->where('id', 'case')
                 ->where('label', '')
                 ->where('group', 'case')
@@ -31,7 +52,7 @@ class EditorTest extends TestCase
                 ->where('w', 16)
                 ->where('h', 6)
             )
-            ->has('parts.1', fn (Assert $part) => $part
+            ->has('product.parts.1', fn (Assert $part) => $part
                 ->where('id', 'r0-k0')
                 ->where('label', 'Esc')
                 ->where('group', 'accent')
@@ -40,7 +61,7 @@ class EditorTest extends TestCase
                 ->where('w', 1)
                 ->where('h', 1)
             )
-            ->where('groups', [
+            ->where('product.options.groups', [
                 ['name' => 'alpha', 'color' => '#f8fafc'],
                 ['name' => 'modifier', 'color' => '#cbd5e1'],
                 ['name' => 'accent', 'color' => '#fdba74'],
@@ -49,11 +70,37 @@ class EditorTest extends TestCase
         );
     }
 
+    /**
+     * @return array<string, array{string, int, float, float}>
+     */
+    public static function layouts(): array
+    {
+        return [
+            '60%' => ['keyboard-60', 61, 16.0, 6.0],
+            '65%' => ['keyboard-65', 68, 17.0, 6.0],
+            '75%' => ['keyboard-75', 84, 17.0, 7.0],
+            'TKL' => ['keyboard-tkl', 87, 19.25, 7.5],
+        ];
+    }
+
+    #[DataProvider('layouts')]
+    public function test_layout_has_the_key_count_and_case_size_of_the_real_keyboard(string $slug, int $keyCount, float $caseWidth, float $caseHeight): void
+    {
+        $this->seed(ProductSeeder::class);
+
+        $parts = $this->get(route('editor.show', $slug))->inertiaProps('product.parts');
+
+        $this->assertCount($keyCount + 1, $parts);
+        $this->assertCount($keyCount + 1, array_unique(array_column($parts, 'id')));
+        $this->assertSame($caseWidth, (float) $parts[0]['w']);
+        $this->assertSame($caseHeight, (float) $parts[0]['h']);
+    }
+
     public function test_every_row_is_15_units_wide(): void
     {
         $this->seed(ProductSeeder::class);
 
-        $parts = $this->get(route('editor'))->inertiaProps('parts');
+        $parts = $this->get(route('editor.show', 'keyboard-60'))->inertiaProps('product.parts');
 
         $rowWidths = collect($parts)
             ->reject(fn ($part) => $part['group'] === 'case')
@@ -64,9 +111,11 @@ class EditorTest extends TestCase
         $this->assertEquals([15, 15, 15, 15, 15], $rowWidths);
     }
 
-    public function test_returns_404_when_the_keyboard_has_not_been_seeded(): void
+    public function test_returns_404_when_the_layout_does_not_exist(): void
     {
-        $response = $this->get(route('editor'));
+        Product::factory()->create(['slug' => 'keyboard-60']);
+
+        $response = $this->get(route('editor.show', 'keyboard-99'));
 
         $response->assertNotFound();
     }
