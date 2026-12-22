@@ -1,16 +1,21 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
+import { computed, ref, watch } from 'vue';
 import PhotoScan from '@/components/PhotoScan.vue';
 import ProductCanvas from '@/components/ProductCanvas.vue';
 import { defaultColors } from '@/lib/colors';
 import { index } from '@/routes/editor';
+import { useDesignStore } from '@/stores/design';
 import type { Product } from '@/types';
 
 const props = defineProps<{ product: Product }>();
 
-// Warna pilihan pengguna, per id tombol. Contoh: { 'r0-k0': '#ef4444' }
-const selections = ref<Record<string, string>>({});
+// Warna pilihan pengguna dan riwayat undo/redo ada di store Pinia,
+// jadi tetap ada saat pindah halaman dan kembali lagi.
+const design = useDesignStore();
+
+watch(() => props.product.slug, design.open, { immediate: true });
 
 // Id tombol yang sedang dipilih, atau null jika belum ada.
 const selectedId = ref<string | null>(null);
@@ -24,7 +29,7 @@ const isScanning = ref(false);
 // Warna bawaan, lalu ditimpa warna pilihan pengguna.
 const colors = computed(() => ({
     ...defaultColors(props.product),
-    ...selections.value,
+    ...design.selections,
 }));
 
 const selectedPart = computed(() =>
@@ -43,20 +48,33 @@ function paintSelected(event: Event) {
         return;
     }
 
-    const color = (event.target as HTMLInputElement).value;
-
-    selections.value[selectedId.value] = color;
+    design.paint([selectedId.value], (event.target as HTMLInputElement).value);
 }
 
 function paintGroup(event: Event) {
-    const color = (event.target as HTMLInputElement).value;
-
-    props.product.parts
+    const ids = props.product.parts
         .filter((part) => part.group === selectedGroup.value)
-        .forEach((part) => {
-            selections.value[part.id] = color;
-        });
+        .map((part) => part.id);
+
+    design.paint(ids, (event.target as HTMLInputElement).value);
 }
+
+// Ctrl+Z untuk undo, Ctrl+Y atau Ctrl+Shift+Z untuk redo (Cmd di Mac).
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey)) {
+        return;
+    }
+
+    const key = event.key.toLowerCase();
+
+    if (key === 'z' && !event.shiftKey) {
+        event.preventDefault();
+        design.undo();
+    } else if (key === 'y' || (key === 'z' && event.shiftKey)) {
+        event.preventDefault();
+        design.redo();
+    }
+});
 </script>
 
 <template>
@@ -83,6 +101,7 @@ function paintGroup(event: Event) {
                 :value="selectedPart ? colors[selectedPart.id] : '#000000'"
                 class="h-9 w-14 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                 @input="paintSelected"
+                @change="design.finishPainting"
             />
         </div>
 
@@ -107,13 +126,32 @@ function paintGroup(event: Event) {
                 :value="selectedGroupColor"
                 class="h-9 w-14 cursor-pointer"
                 @input="paintGroup"
+                @change="design.finishPainting"
             />
             <button
                 type="button"
                 class="rounded border px-3 py-1 text-sm"
-                @click="selections = {}"
+                @click="design.replace({})"
             >
                 Reset
+            </button>
+            <button
+                type="button"
+                title="Undo (Ctrl+Z)"
+                class="rounded border px-3 py-1 text-sm disabled:opacity-40"
+                :disabled="!design.canUndo"
+                @click="design.undo"
+            >
+                Undo
+            </button>
+            <button
+                type="button"
+                title="Redo (Ctrl+Y)"
+                class="rounded border px-3 py-1 text-sm disabled:opacity-40"
+                :disabled="!design.canRedo"
+                @click="design.redo"
+            >
+                Redo
             </button>
             <button
                 v-if="!isScanning"
@@ -129,7 +167,7 @@ function paintGroup(event: Event) {
             v-if="isScanning"
             :product="product"
             @apply="
-                selections = $event;
+                design.replace($event);
                 isScanning = false;
             "
             @cancel="isScanning = false"
