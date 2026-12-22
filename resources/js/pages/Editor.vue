@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import PhotoScan from '@/components/PhotoScan.vue';
 import ProductCanvas from '@/components/ProductCanvas.vue';
 import { defaultColors } from '@/lib/colors';
 import { index } from '@/routes/editor';
@@ -16,6 +17,9 @@ const selectedId = ref<string | null>(null);
 
 // Nama grup yang akan diwarnai sekaligus.
 const selectedGroup = ref(props.product.options.groups[0].name);
+
+// Panel scan foto sedang terbuka atau tidak.
+const isScanning = ref(false);
 
 // Warna bawaan, lalu ditimpa warna pilihan pengguna.
 const colors = computed(() => ({
@@ -111,7 +115,25 @@ function paintGroup(event: Event) {
             >
                 Reset
             </button>
+            <button
+                v-if="!isScanning"
+                type="button"
+                class="rounded border px-3 py-1 text-sm"
+                @click="isScanning = true"
+            >
+                Scan dari foto
+            </button>
         </div>
+
+        <PhotoScan
+            v-if="isScanning"
+            :product="product"
+            @apply="
+                selections = $event;
+                isScanning = false;
+            "
+            @cancel="isScanning = false"
+        />
 
         <ProductCanvas
             :parts="product.parts"
