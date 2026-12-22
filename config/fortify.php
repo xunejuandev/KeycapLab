@@ -163,7 +163,10 @@ return [
     'features' => [
         Features::registration(),
         Features::resetPasswords(),
-        Features::emailVerification(),
+        // Off for the portfolio demo, so visitors can sign up and save without a mail
+        // service. To turn it on again, restore this line, add MustVerifyEmail to User,
+        // and bring back the verify-email page and profile notice from git history.
+        // Features::emailVerification(),
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
