@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property array<string, string> $selections Color per part id, for every part.
  * @property list<array{id: string, label: string, group: string, x: float|int, y: float|int, w: float|int, h: float|int}> $parts
+ * @property string|null $share_slug Set while the design is shared by link.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

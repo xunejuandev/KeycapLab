@@ -32,6 +32,8 @@ export interface SavedDesign {
     name: string;
     // Warna setiap part, lengkap.
     selections: Record<string, string>;
+    // Ada selama desain dibagikan lewat link.
+    share_slug: string | null;
 }
 
 // Desain tersimpan di daftar "Desain saya".

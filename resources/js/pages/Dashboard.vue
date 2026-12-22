@@ -70,6 +70,7 @@ function remove(design: DesignSummary) {
                         </Link>
                         <p class="text-xs text-muted-foreground">
                             {{ dateFormat.format(new Date(design.updated_at)) }}
+                            <span v-if="design.share_slug"> · Dibagikan</span>
                         </p>
                     </div>
                     <button

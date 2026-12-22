@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useEventListener } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import PhotoScan from '@/components/PhotoScan.vue';
@@ -8,7 +8,12 @@ import { Toaster } from '@/components/ui/sonner';
 import { defaultColors } from '@/lib/colors';
 import { dashboard } from '@/routes';
 import { store, update } from '@/routes/designs';
+import {
+    destroy as stopSharing,
+    store as startSharing,
+} from '@/routes/designs/share';
 import { index, login } from '@/routes/editor';
+import { show as sharedDesign } from '@/routes/shared-designs';
 import { useDesignStore } from '@/stores/design';
 import type { Preset, Product, SavedDesign } from '@/types';
 
@@ -94,6 +99,27 @@ function save(asNew = false) {
         form.put(update(props.design.id).url, { preserveScroll: true });
     } else {
         form.post(store().url, { preserveScroll: true });
+    }
+}
+
+const shareUrl = computed(() =>
+    props.design?.share_slug
+        ? new URL(sharedDesign(props.design.share_slug).url, location.origin)
+              .href
+        : '',
+);
+
+const isCopied = ref(false);
+
+// Clipboard hanya tersedia di HTTPS atau localhost. Jika gagal, pilih teks
+// link supaya bisa disalin manual.
+async function copyShareUrl() {
+    try {
+        await navigator.clipboard.writeText(shareUrl.value);
+        isCopied.value = true;
+        setTimeout(() => (isCopied.value = false), 2000);
+    } catch {
+        (document.getElementById('share-link') as HTMLInputElement).select();
     }
 }
 
@@ -263,6 +289,51 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 {{ form.errors.name ?? form.errors.selections }}
             </p>
         </form>
+
+        <div v-if="design" class="flex flex-wrap items-center gap-3">
+            <template v-if="design.share_slug">
+                <label for="share-link" class="text-sm">Link berbagi</label>
+                <input
+                    id="share-link"
+                    readonly
+                    :value="shareUrl"
+                    class="min-w-0 flex-1 rounded border bg-transparent px-2 py-1 text-sm"
+                    @focus="($event.target as HTMLInputElement).select()"
+                />
+                <button
+                    type="button"
+                    class="rounded border px-3 py-1 text-sm"
+                    @click="copyShareUrl"
+                >
+                    {{ isCopied ? 'Tersalin' : 'Salin' }}
+                </button>
+                <button
+                    type="button"
+                    class="rounded border px-3 py-1 text-sm"
+                    @click="
+                        router.delete(stopSharing(design.id).url, {
+                            preserveScroll: true,
+                        })
+                    "
+                >
+                    Berhenti berbagi
+                </button>
+            </template>
+            <button
+                v-else
+                type="button"
+                class="rounded border px-3 py-1 text-sm"
+                @click="
+                    router.post(
+                        startSharing(design.id).url,
+                        {},
+                        { preserveScroll: true },
+                    )
+                "
+            >
+                Bagikan
+            </button>
+        </div>
 
         <div v-if="presets.length" class="flex flex-wrap items-center gap-2">
             <span class="text-sm">Preset</span>

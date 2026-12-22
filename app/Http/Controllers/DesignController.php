@@ -23,7 +23,7 @@ class DesignController extends Controller
         return Inertia::render('Dashboard', [
             'designs' => $request->user()->designs()
                 ->latest('updated_at')
-                ->get(['id', 'name', 'parts', 'selections', 'updated_at']),
+                ->get(['id', 'name', 'parts', 'selections', 'share_slug', 'updated_at']),
         ]);
     }
 
@@ -65,7 +65,7 @@ class DesignController extends Controller
                 'slug' => $preset->slug,
                 'colors' => $preset->colorsFor($design->parts),
             ]),
-            'design' => $design->only('id', 'name', 'selections'),
+            'design' => $design->only('id', 'name', 'selections', 'share_slug'),
         ]);
     }
 
