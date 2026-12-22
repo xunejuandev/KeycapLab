@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { useEventListener } from '@vueuse/core';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import PhotoScan from '@/components/PhotoScan.vue';
 import ProductCanvas from '@/components/ProductCanvas.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { defaultColors } from '@/lib/colors';
+import { createDesignCode, readDesignCode } from '@/lib/designCode';
 import { dashboard } from '@/routes';
 import { store, update } from '@/routes/designs';
 import {
@@ -109,17 +110,40 @@ const shareUrl = computed(() =>
         : '',
 );
 
-const isCopied = ref(false);
+// Id kotak teks yang isinya baru saja tersalin, untuk label "Tersalin".
+const copiedInputId = ref<string | null>(null);
 
 // Clipboard hanya tersedia di HTTPS atau localhost. Jika gagal, pilih teks
-// link supaya bisa disalin manual.
-async function copyShareUrl() {
+// di kotak supaya bisa disalin manual.
+async function copyText(text: string, inputId: string) {
     try {
-        await navigator.clipboard.writeText(shareUrl.value);
-        isCopied.value = true;
-        setTimeout(() => (isCopied.value = false), 2000);
+        await navigator.clipboard.writeText(text);
+        copiedInputId.value = inputId;
+        setTimeout(() => (copiedInputId.value = null), 2000);
     } catch {
-        (document.getElementById('share-link') as HTMLInputElement).select();
+        (document.getElementById(inputId) as HTMLInputElement).select();
+    }
+}
+
+const designCode = ref('');
+const designCodeError = ref('');
+
+// Isi kotak dengan kode desain sekarang, lalu salin.
+async function copyDesignCode() {
+    designCode.value = createDesignCode(props.product, colors.value);
+    designCodeError.value = '';
+    await nextTick();
+    await copyText(designCode.value, 'design-code');
+}
+
+// Terapkan kode dari kotak teks sebagai satu langkah undo.
+function useDesignCode() {
+    try {
+        designStore.replace(readDesignCode(props.product, designCode.value));
+        designCode.value = '';
+        designCodeError.value = '';
+    } catch (error) {
+        designCodeError.value = (error as Error).message;
     }
 }
 
@@ -303,9 +327,9 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 <button
                     type="button"
                     class="rounded border px-3 py-1 text-sm"
-                    @click="copyShareUrl"
+                    @click="copyText(shareUrl, 'share-link')"
                 >
-                    {{ isCopied ? 'Tersalin' : 'Salin' }}
+                    {{ copiedInputId === 'share-link' ? 'Tersalin' : 'Salin' }}
                 </button>
                 <button
                     type="button"
@@ -333,6 +357,37 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             >
                 Bagikan
             </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <label for="design-code" class="text-sm">Kode desain</label>
+            <input
+                id="design-code"
+                v-model="designCode"
+                placeholder="Tempel kode di sini"
+                class="min-w-0 flex-1 rounded border bg-transparent px-2 py-1 text-sm"
+                @focus="($event.target as HTMLInputElement).select()"
+            />
+            <button
+                type="button"
+                class="rounded border px-3 py-1 text-sm"
+                @click="copyDesignCode"
+            >
+                {{
+                    copiedInputId === 'design-code' ? 'Tersalin' : 'Salin kode'
+                }}
+            </button>
+            <button
+                type="button"
+                :disabled="!designCode.trim()"
+                class="rounded border px-3 py-1 text-sm disabled:opacity-40"
+                @click="useDesignCode"
+            >
+                Pakai kode
+            </button>
+            <p v-if="designCodeError" class="w-full text-sm text-red-600">
+                {{ designCodeError }}
+            </p>
         </div>
 
         <div v-if="presets.length" class="flex flex-wrap items-center gap-2">
