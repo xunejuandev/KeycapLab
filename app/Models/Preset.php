@@ -28,18 +28,19 @@ class Preset extends Model
     use HasFactory;
 
     /**
-     * Get the color of each part of a product, keyed by part id.
+     * Get the color of each part of a layout, keyed by part id.
      *
      * A key label's own color wins over its group color. Parts whose group has no
      * color are left out, so a keycap set without a case color keeps the case as it is.
      *
+     * @param  list<array{id: string, label: string, group: string}>  $parts
      * @return array<string, string>
      */
-    public function colorsFor(Product $product): array
+    public function colorsFor(array $parts): array
     {
         $colors = [];
 
-        foreach ($product->parts as $part) {
+        foreach ($parts as $part) {
             $color = $this->colors['keys'][$part['label']]
                 ?? $this->colors['groups'][$part['group']]
                 ?? null;

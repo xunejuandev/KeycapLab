@@ -37,10 +37,15 @@ export const useDesignStore = defineStore('design', () => {
     const canUndo = computed(() => current.value.past.length > 0);
     const canRedo = computed(() => current.value.future.length > 0);
 
-    // Buka desain sebuah layout; desain lama layout itu tetap ada.
-    function open(slug: string) {
-        designs.value[slug] ??= { selections: {}, past: [], future: [] };
-        currentSlug.value = slug;
+    // Buka desain dengan kunci tertentu (slug layout atau desain tersimpan).
+    // `initial` hanya dipakai saat desain itu pertama kali dibuka di tab ini.
+    function open(key: string, initial: Selections = {}) {
+        designs.value[key] ??= {
+            selections: { ...initial },
+            past: [],
+            future: [],
+        };
+        currentSlug.value = key;
         isPainting = false;
     }
 

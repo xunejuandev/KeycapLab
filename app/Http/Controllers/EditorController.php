@@ -29,7 +29,7 @@ class EditorController extends Controller
             'presets' => Preset::orderBy('id')->get()->map(fn (Preset $preset): array => [
                 'name' => $preset->name,
                 'slug' => $preset->slug,
-                'colors' => $preset->colorsFor($product),
+                'colors' => $preset->colorsFor($product->parts),
             ]),
         ]);
     }

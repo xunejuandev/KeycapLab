@@ -1,27 +1,40 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { useEventListener } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
 import PhotoScan from '@/components/PhotoScan.vue';
 import ProductCanvas from '@/components/ProductCanvas.vue';
+import { Toaster } from '@/components/ui/sonner';
 import { defaultColors } from '@/lib/colors';
-import { index } from '@/routes/editor';
+import { dashboard } from '@/routes';
+import { store, update } from '@/routes/designs';
+import { index, login } from '@/routes/editor';
 import { useDesignStore } from '@/stores/design';
-import type { Preset, Product } from '@/types';
+import type { Preset, Product, SavedDesign } from '@/types';
 
-const props = defineProps<{ product: Product; presets: Preset[] }>();
+const props = defineProps<{
+    product: Product;
+    presets: Preset[];
+    // Ada jika editor membuka desain tersimpan.
+    design?: SavedDesign;
+}>();
 
 // Warna pilihan pengguna dan riwayat undo/redo ada di store Pinia,
 // jadi tetap ada saat pindah halaman dan kembali lagi.
-const design = useDesignStore();
+const designStore = useDesignStore();
 
-watch(() => props.product.slug, design.open, { immediate: true });
+// Desain tersimpan punya tempat sendiri di store, terpisah dari draf layout.
+watch(
+    () => (props.design ? `design-${props.design.id}` : props.product.slug),
+    (key) => designStore.open(key, props.design?.selections),
+    { immediate: true },
+);
 
 // Id tombol yang sedang dipilih, atau null jika belum ada.
 const selectedId = ref<string | null>(null);
 
 // Nama grup yang akan diwarnai sekaligus.
-const selectedGroup = ref(props.product.options.groups[0].name);
+const selectedGroup = ref(props.product.options.groups[0]?.name ?? '');
 
 // Panel scan foto sedang terbuka atau tidak.
 const isScanning = ref(false);
@@ -29,7 +42,7 @@ const isScanning = ref(false);
 // Warna bawaan, lalu ditimpa warna pilihan pengguna.
 const colors = computed(() => ({
     ...defaultColors(props.product),
-    ...design.selections,
+    ...designStore.selections,
 }));
 
 const selectedPart = computed(() =>
@@ -48,7 +61,10 @@ function paintSelected(event: Event) {
         return;
     }
 
-    design.paint([selectedId.value], (event.target as HTMLInputElement).value);
+    designStore.paint(
+        [selectedId.value],
+        (event.target as HTMLInputElement).value,
+    );
 }
 
 function paintGroup(event: Event) {
@@ -56,13 +72,35 @@ function paintGroup(event: Event) {
         .filter((part) => part.group === selectedGroup.value)
         .map((part) => part.id);
 
-    design.paint(ids, (event.target as HTMLInputElement).value);
+    designStore.paint(ids, (event.target as HTMLInputElement).value);
+}
+
+const form = useForm<{ name: string; selections?: Record<string, string> }>({
+    name: props.design?.name ?? props.product.name,
+});
+
+// Simpan warna lengkap, supaya desain tidak bergantung pada warna bawaan
+// layout yang bisa berubah. `asNew` membuat salinan dari desain yang dibuka.
+function save(asNew = false) {
+    form.transform((data) => ({
+        ...data,
+        selections: colors.value,
+        ...(props.design
+            ? { design: props.design.id }
+            : { product: props.product.slug }),
+    }));
+
+    if (props.design && !asNew) {
+        form.put(update(props.design.id).url, { preserveScroll: true });
+    } else {
+        form.post(store().url, { preserveScroll: true });
+    }
 }
 
 // Terapkan preset sebagai satu langkah undo. Warna yang tidak diatur preset,
 // misalnya case pada set keycap, tetap seperti sebelumnya.
 function applyPreset(preset: Preset) {
-    design.replace({ ...design.selections, ...preset.colors });
+    designStore.replace({ ...designStore.selections, ...preset.colors });
 }
 
 // Contoh warna preset per grup, urut seperti grup layout, tanpa duplikat.
@@ -88,10 +126,10 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
 
     if (key === 'z' && !event.shiftKey) {
         event.preventDefault();
-        design.undo();
+        designStore.undo();
     } else if (key === 'y' || (key === 'z' && event.shiftKey)) {
         event.preventDefault();
-        design.redo();
+        designStore.redo();
     }
 });
 </script>
@@ -120,7 +158,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 :value="selectedPart ? colors[selectedPart.id] : '#000000'"
                 class="h-9 w-14 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
                 @input="paintSelected"
-                @change="design.finishPainting"
+                @change="designStore.finishPainting"
             />
         </div>
 
@@ -145,12 +183,12 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 :value="selectedGroupColor"
                 class="h-9 w-14 cursor-pointer"
                 @input="paintGroup"
-                @change="design.finishPainting"
+                @change="designStore.finishPainting"
             />
             <button
                 type="button"
                 class="rounded border px-3 py-1 text-sm"
-                @click="design.replace({})"
+                @click="designStore.replace({})"
             >
                 Reset
             </button>
@@ -158,8 +196,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 type="button"
                 title="Undo (Ctrl+Z)"
                 class="rounded border px-3 py-1 text-sm disabled:opacity-40"
-                :disabled="!design.canUndo"
-                @click="design.undo"
+                :disabled="!designStore.canUndo"
+                @click="designStore.undo"
             >
                 Undo
             </button>
@@ -167,8 +205,8 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 type="button"
                 title="Redo (Ctrl+Y)"
                 class="rounded border px-3 py-1 text-sm disabled:opacity-40"
-                :disabled="!design.canRedo"
-                @click="design.redo"
+                :disabled="!designStore.canRedo"
+                @click="designStore.redo"
             >
                 Redo
             </button>
@@ -181,6 +219,50 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 Scan dari foto
             </button>
         </div>
+
+        <form
+            class="flex flex-wrap items-center gap-3"
+            @submit.prevent="save()"
+        >
+            <template v-if="$page.props.auth.user">
+                <label for="design-name" class="text-sm">Nama desain</label>
+                <input
+                    id="design-name"
+                    v-model="form.name"
+                    required
+                    maxlength="100"
+                    class="rounded border bg-transparent px-2 py-1 text-sm"
+                />
+                <button
+                    type="submit"
+                    :disabled="form.processing"
+                    class="rounded border bg-foreground px-3 py-1 text-sm text-background disabled:opacity-40"
+                >
+                    Simpan
+                </button>
+                <button
+                    v-if="design"
+                    type="button"
+                    :disabled="form.processing"
+                    class="rounded border px-3 py-1 text-sm disabled:opacity-40"
+                    @click="save(true)"
+                >
+                    Simpan sebagai baru
+                </button>
+                <Link :href="dashboard()" class="text-sm underline">
+                    Desain saya
+                </Link>
+            </template>
+            <Link v-else :href="login(product.slug)" class="text-sm underline">
+                Masuk untuk menyimpan desain
+            </Link>
+            <p
+                v-if="form.errors.name || form.errors.selections"
+                class="w-full text-sm text-red-600"
+            >
+                {{ form.errors.name ?? form.errors.selections }}
+            </p>
+        </form>
 
         <div v-if="presets.length" class="flex flex-wrap items-center gap-2">
             <span class="text-sm">Preset</span>
@@ -207,7 +289,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             v-if="isScanning"
             :product="product"
             @apply="
-                design.replace($event);
+                designStore.replace($event);
                 isScanning = false;
             "
             @cancel="isScanning = false"
@@ -219,5 +301,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
             :selected-id="selectedId"
             @select="selectedId = $event"
         />
+
+        <Toaster />
     </main>
 </template>

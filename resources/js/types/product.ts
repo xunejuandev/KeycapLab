@@ -25,3 +25,17 @@ export interface Preset {
     // Warna per id part; case tidak ada jika preset tidak mewarnainya.
     colors: Record<string, string>;
 }
+
+// Desain tersimpan yang sedang dibuka di editor.
+export interface SavedDesign {
+    id: number;
+    name: string;
+    // Warna setiap part, lengkap.
+    selections: Record<string, string>;
+}
+
+// Desain tersimpan di daftar "Desain saya".
+export interface DesignSummary extends SavedDesign {
+    parts: Part[];
+    updated_at: string;
+}
