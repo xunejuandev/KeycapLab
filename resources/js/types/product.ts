@@ -17,3 +17,11 @@ export interface Product {
         groups: { name: string; color: string }[];
     };
 }
+
+// Skema warna jadi, sudah dihitung untuk layout yang sedang dibuka.
+export interface Preset {
+    name: string;
+    slug: string;
+    // Warna per id part; case tidak ada jika preset tidak mewarnainya.
+    colors: Record<string, string>;
+}

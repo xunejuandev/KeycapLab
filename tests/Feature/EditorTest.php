@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Preset;
 use App\Models\Product;
+use Database\Seeders\PresetSeeder;
 use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -109,6 +111,51 @@ class EditorTest extends TestCase
             ->all();
 
         $this->assertEquals([15, 15, 15, 15, 15], $rowWidths);
+    }
+
+    public function test_preset_colors_keys_by_group_and_lets_a_key_color_win(): void
+    {
+        $product = Product::factory()->create();
+        Preset::factory()->create([
+            'colors' => [
+                'groups' => ['alpha' => '#111111', 'accent' => '#222222'],
+                'keys' => ['Enter' => '#333333'],
+            ],
+        ]);
+
+        $colors = $this->get(route('editor.show', $product->slug))->inertiaProps('presets.0.colors');
+
+        $this->assertSame(['r0-k0' => '#222222', 'r0-k1' => '#111111', 'r0-k2' => '#333333'], $colors);
+    }
+
+    public function test_preset_colors_the_case_only_when_it_has_a_case_color(): void
+    {
+        $product = Product::factory()->create();
+        Preset::factory()->create(['colors' => ['groups' => ['alpha' => '#111111']]]);
+        Preset::factory()->create(['colors' => ['groups' => ['alpha' => '#111111', 'case' => '#444444']]]);
+
+        $presets = $this->get(route('editor.show', $product->slug))->inertiaProps('presets');
+
+        $this->assertArrayNotHasKey('case', $presets[0]['colors']);
+        $this->assertSame('#444444', $presets[1]['colors']['case']);
+    }
+
+    public function test_every_seeded_preset_colors_every_key_of_every_layout(): void
+    {
+        $this->seed([ProductSeeder::class, PresetSeeder::class]);
+
+        foreach (Product::all() as $product) {
+            $presets = $this->get(route('editor.show', $product->slug))->inertiaProps('presets');
+            $keyCount = count($product->parts) - 1;
+
+            $this->assertCount(4, $presets);
+
+            foreach ($presets as $preset) {
+                $keyColors = array_diff_key($preset['colors'], ['case' => true]);
+
+                $this->assertCount($keyCount, $keyColors, "Preset {$preset['slug']} misses keys on {$product->slug}.");
+            }
+        }
     }
 
     public function test_returns_404_when_the_layout_does_not_exist(): void

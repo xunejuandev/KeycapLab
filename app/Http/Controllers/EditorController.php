@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Preset;
 use App\Models\Product;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,12 +20,17 @@ class EditorController extends Controller
     }
 
     /**
-     * Show the editor for one product template.
+     * Show the editor for one product template, with the presets it can apply.
      */
     public function show(Product $product): Response
     {
         return Inertia::render('Editor', [
             'product' => $product->only('name', 'slug', 'parts', 'options'),
+            'presets' => Preset::orderBy('id')->get()->map(fn (Preset $preset): array => [
+                'name' => $preset->name,
+                'slug' => $preset->slug,
+                'colors' => $preset->colorsFor($product),
+            ]),
         ]);
     }
 }

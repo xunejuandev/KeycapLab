@@ -7,9 +7,9 @@ import ProductCanvas from '@/components/ProductCanvas.vue';
 import { defaultColors } from '@/lib/colors';
 import { index } from '@/routes/editor';
 import { useDesignStore } from '@/stores/design';
-import type { Product } from '@/types';
+import type { Preset, Product } from '@/types';
 
-const props = defineProps<{ product: Product }>();
+const props = defineProps<{ product: Product; presets: Preset[] }>();
 
 // Warna pilihan pengguna dan riwayat undo/redo ada di store Pinia,
 // jadi tetap ada saat pindah halaman dan kembali lagi.
@@ -57,6 +57,25 @@ function paintGroup(event: Event) {
         .map((part) => part.id);
 
     design.paint(ids, (event.target as HTMLInputElement).value);
+}
+
+// Terapkan preset sebagai satu langkah undo. Warna yang tidak diatur preset,
+// misalnya case pada set keycap, tetap seperti sebelumnya.
+function applyPreset(preset: Preset) {
+    design.replace({ ...design.selections, ...preset.colors });
+}
+
+// Contoh warna preset per grup, urut seperti grup layout, tanpa duplikat.
+function swatches(preset: Preset): string[] {
+    const groupColors = props.product.options.groups.map((group) => {
+        const part = props.product.parts.find(
+            (candidate) => candidate.group === group.name,
+        );
+
+        return part ? preset.colors[part.id] : undefined;
+    });
+
+    return [...new Set(groupColors.filter((color) => color !== undefined))];
 }
 
 // Ctrl+Z untuk undo, Ctrl+Y atau Ctrl+Shift+Z untuk redo (Cmd di Mac).
@@ -160,6 +179,27 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
                 @click="isScanning = true"
             >
                 Scan dari foto
+            </button>
+        </div>
+
+        <div v-if="presets.length" class="flex flex-wrap items-center gap-2">
+            <span class="text-sm">Preset</span>
+            <button
+                v-for="preset in presets"
+                :key="preset.slug"
+                type="button"
+                class="flex items-center gap-2 rounded border px-3 py-1 text-sm"
+                @click="applyPreset(preset)"
+            >
+                <span class="flex -space-x-1" aria-hidden="true">
+                    <span
+                        v-for="color in swatches(preset)"
+                        :key="color"
+                        class="size-3 rounded-full border border-foreground/20"
+                        :style="{ backgroundColor: color }"
+                    />
+                </span>
+                {{ preset.name }}
             </button>
         </div>
 
