@@ -78,7 +78,7 @@ class EditorTest extends TestCase
         return [
             '60%' => ['keyboard-60', 61, 16.0, 6.0],
             '65%' => ['keyboard-65', 68, 17.0, 6.0],
-            '75%' => ['keyboard-75', 84, 17.0, 7.0],
+            '75%' => ['keyboard-75', 82, 17.0, 7.25],
             'TKL' => ['keyboard-tkl', 87, 19.25, 7.5],
         ];
     }

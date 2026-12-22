@@ -74,13 +74,15 @@ class ProductSeeder extends Seeder
             ],
             'keyboard-75' => [
                 'name' => 'Keyboard 75%',
+                // The F-row is split into groups of four, with PrtSc and Pause at the right.
                 'rows' => [
-                    ['Esc', 'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12', 'PrtSc', 'Pause', 'Del'],
-                    ['`', ...$numbers, 'Home'],
+                    ['Esc', [null, 0.25], 'F1', 'F2', 'F3', 'F4', [null, 0.25], 'F5', 'F6', 'F7', 'F8', [null, 0.25], 'F9', 'F10', 'F11', 'F12', [null, 0.25], 'PrtSc', 'Pause'],
+                    0.25,
+                    ['`', ...$numbers, 'Del'],
                     [...$top, 'PgUp'],
                     [...$home, 'PgDn'],
                     [...$bottom, ['Shift', 1.75], '↑', 'End'],
-                    [...$space, 'Alt', 'Fn', 'Ctrl', '←', '↓', '→'],
+                    [...$space, ['Fn', 1.25], ['Ctrl', 1.25], [null, 0.5], '←', '↓', '→'],
                 ],
             ],
             'keyboard-tkl' => [
