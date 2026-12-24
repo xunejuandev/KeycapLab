@@ -9,9 +9,10 @@
 
 @theme inline {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    --font-hand: 'Covered By Your Grace', 'Familjen Grotesk', cursive;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -38,6 +39,10 @@
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
 
+    --color-brand: #5b2be0;
+    --color-brand-edge: #37148f;
+    --color-ink: #20123a;
+
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
 
@@ -61,26 +66,28 @@
     --color-sidebar-ring: var(--sidebar-ring);
 }
 
-:root {
+/* `.light` keeps a page light even when the visitor's theme is dark. */
+:root,
+.light {
     --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --foreground: #20123a;
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: #20123a;
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --popover-foreground: #20123a;
+    --primary: #5b2be0;
+    --primary-foreground: #ffffff;
+    --secondary: #eee9fb;
+    --secondary-foreground: #20123a;
+    --muted: #f5f2fd;
+    --muted-foreground: #564a70;
+    --accent: #f5f2fd;
+    --accent-foreground: #20123a;
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    --border: #d4d4d8;
+    --input: #d4d4d8;
+    --ring: #5b2be0;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -140,4 +147,17 @@
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/* The main action, shaped like a keycap: a colored face on a darker edge. */
+@utility btn-keycap {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand px-4 font-medium text-white shadow-[0_5px_0_var(--color-brand-edge)] outline-offset-2 active:translate-y-0.75 active:shadow-[0_2px_0_var(--color-brand-edge)] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-outline {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border bg-background px-4 font-medium outline-offset-2 hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility field {
+    @apply h-11 min-w-0 rounded-lg border bg-background px-3 text-base text-foreground;
 }

@@ -14,7 +14,7 @@ export interface Product {
     parts: Part[];
     options: {
         // Grup beserta warna bawaannya, berurutan sesuai tampilan.
-        groups: { name: string; color: string }[];
+        groups: { name: string; label: string; color: string }[];
     };
 }
 

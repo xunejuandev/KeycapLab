@@ -28,10 +28,10 @@ class ProductSeeder extends Seeder
                 'parts' => KeyboardLayout::fromRows($layout['rows'], self::GROUP_LABELS),
                 'options' => [
                     'groups' => [
-                        ['name' => 'alpha', 'color' => '#f8fafc'],
-                        ['name' => 'modifier', 'color' => '#cbd5e1'],
-                        ['name' => 'accent', 'color' => '#fdba74'],
-                        ['name' => 'case', 'color' => '#334155'],
+                        ['name' => 'alpha', 'label' => 'Huruf', 'color' => '#f8fafc'],
+                        ['name' => 'modifier', 'label' => 'Modifier', 'color' => '#cbd5e1'],
+                        ['name' => 'accent', 'label' => 'Aksen', 'color' => '#fdba74'],
+                        ['name' => 'case', 'label' => 'Case', 'color' => '#334155'],
                     ],
                 ],
             ]);

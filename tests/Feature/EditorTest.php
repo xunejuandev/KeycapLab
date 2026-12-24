@@ -64,10 +64,10 @@ class EditorTest extends TestCase
                 ->where('h', 1)
             )
             ->where('product.options.groups', [
-                ['name' => 'alpha', 'color' => '#f8fafc'],
-                ['name' => 'modifier', 'color' => '#cbd5e1'],
-                ['name' => 'accent', 'color' => '#fdba74'],
-                ['name' => 'case', 'color' => '#334155'],
+                ['name' => 'alpha', 'label' => 'Huruf', 'color' => '#f8fafc'],
+                ['name' => 'modifier', 'label' => 'Modifier', 'color' => '#cbd5e1'],
+                ['name' => 'accent', 'label' => 'Aksen', 'color' => '#fdba74'],
+                ['name' => 'case', 'label' => 'Case', 'color' => '#334155'],
             ])
         );
     }
@@ -148,7 +148,7 @@ class EditorTest extends TestCase
             $presets = $this->get(route('editor.show', $product->slug))->inertiaProps('presets');
             $keyCount = count($product->parts) - 1;
 
-            $this->assertCount(4, $presets);
+            $this->assertCount(8, $presets);
 
             foreach ($presets as $preset) {
                 $keyColors = array_diff_key($preset['colors'], ['case' => true]);

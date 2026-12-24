@@ -147,9 +147,11 @@ function drag(event: PointerEvent) {
 </script>
 
 <template>
-    <section class="space-y-3 rounded-lg border p-4">
+    <section class="space-y-4 rounded-xl bg-background p-5">
         <div class="flex flex-wrap items-center gap-3">
-            <label class="cursor-pointer rounded border px-3 py-1 text-sm">
+            <label
+                class="btn-keycap has-focus-visible:outline-2 has-focus-visible:outline-brand"
+            >
                 Ambil foto
                 <input
                     type="file"
@@ -159,7 +161,9 @@ function drag(event: PointerEvent) {
                     @change="loadPhoto"
                 />
             </label>
-            <label class="cursor-pointer rounded border px-3 py-1 text-sm">
+            <label
+                class="btn-outline has-focus-visible:outline-2 has-focus-visible:outline-brand"
+            >
                 Pilih dari galeri
                 <input
                     type="file"
@@ -170,21 +174,21 @@ function drag(event: PointerEvent) {
             </label>
             <button
                 type="button"
-                class="ml-auto text-sm underline"
+                class="ml-auto min-h-11 cursor-pointer text-muted-foreground underline underline-offset-3"
                 @click="emit('cancel')"
             >
                 Batal
             </button>
         </div>
 
-        <p v-if="error" class="text-sm text-red-600">{{ error }}</p>
+        <p v-if="error" role="alert" class="text-red-700">{{ error }}</p>
 
-        <p v-if="!photo" class="text-sm text-muted-foreground">
+        <p v-if="!photo" class="text-muted-foreground">
             Foto keyboard tegak lurus dari atas, semua tombol terlihat, cahaya
             merata.
         </p>
 
-        <p v-else class="min-h-[2lh] text-sm">
+        <p v-else class="min-h-[2lh]">
             {{
                 isComplete
                     ? 'Geser titik sampai garis pas dengan tombol di foto.'
@@ -236,7 +240,7 @@ function drag(event: PointerEvent) {
         </div>
 
         <template v-if="scannedColors">
-            <p class="text-sm font-medium">Hasil scan</p>
+            <h2 class="text-[17px] font-bold">Hasil scan</h2>
             <ProductCanvas
                 :parts="product.parts"
                 :colors="scannedColors"
@@ -245,16 +249,12 @@ function drag(event: PointerEvent) {
             <div class="flex gap-3">
                 <button
                     type="button"
-                    class="rounded border bg-foreground px-3 py-1 text-sm text-background"
+                    class="btn-keycap"
                     @click="emit('apply', scannedColors)"
                 >
                     Pakai warna ini
                 </button>
-                <button
-                    type="button"
-                    class="rounded border px-3 py-1 text-sm"
-                    @click="corners = []"
-                >
+                <button type="button" class="btn-outline" @click="corners = []">
                     Ulang sudut
                 </button>
             </div>
